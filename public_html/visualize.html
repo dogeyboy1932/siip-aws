@@ -1,0 +1,2061 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Topic Connection Explorer</title>
+	<style>
+		* {
+			margin: 0;
+			padding: 0;
+			box-sizing: border-box;
+		}
+
+		body {
+			font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+			background: linear-gradient(135deg, #3b82f6 0%, #10b981 100%);
+			min-height: 100vh;
+			padding: 20px;
+		}
+
+		.container {
+			max-width: 1400px;
+			margin: 0 auto;
+			background: white;
+			border-radius: 16px;
+			box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+			overflow: hidden;
+			height: calc(100vh - 40px);
+			display: flex;
+			flex-direction: column;
+		}
+
+		.header {
+			background: linear-gradient(135deg, #764ba2 0%, #4d62f0 33%, #10b981 66%, #fbbf24 100%);
+			color: white;
+			padding: 24px 32px;
+			text-align: center;
+			position: relative;
+		}
+
+		.header h1 {
+			font-size: 28px;
+			font-weight: 600;
+			margin-bottom: 8px;
+		}
+
+		.header p {
+			font-size: 14px;
+			opacity: 0.9;
+		}
+		
+		.nav-button {
+			position: absolute;
+			top: 32px;
+			right: 36px;
+			padding: 10px 20px;
+			background: rgba(255,255,255,0.2);
+			border: 2px solid white;
+			border-radius: 8px;
+			color: white;
+			font-weight: 600;
+			font-size: 14px;
+			cursor: pointer;
+			transition: all 0.2s ease;
+			text-decoration: none;
+			display: inline-block;
+		}
+		
+		.nav-button:hover {
+			background: white;
+			color: #2b82f6;
+			transform: translateY(-2px);
+			box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+		}
+		
+		/* Loading overlay */
+		.loading-overlay {
+			position: fixed;
+			top: 0;
+			left: 0;
+			right: 0;
+			bottom: 0;
+			background: rgba(0, 0, 0, 0.8);
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			z-index: 1000;
+			backdrop-filter: blur(4px);
+		}
+		
+		.loading-content {
+			text-align: center;
+			color: white;
+			max-width: 400px;
+			padding: 40px;
+		}
+		
+		.loading-spinner {
+			width: 60px;
+			height: 60px;
+			border: 4px solid rgba(255, 255, 255, 0.2);
+			border-top: 4px solid white;
+			border-radius: 50%;
+			animation: spin 1s linear infinite;
+			margin: 0 auto 20px;
+		}
+		
+		.loading-text {
+			font-size: 18px;
+			font-weight: 600;
+			margin-bottom: 8px;
+		}
+		
+		.loading-progress {
+			font-size: 14px;
+			opacity: 0.8;
+			margin-bottom: 16px;
+		}
+		
+		.progress-bar-container {
+			width: 100%;
+			height: 8px;
+			background: rgba(255, 255, 255, 0.2);
+			border-radius: 4px;
+			overflow: hidden;
+			margin-top: 12px;
+		}
+		
+		.progress-bar {
+			height: 100%;
+			background: linear-gradient(90deg, #3b82f6, #10b981);
+			width: 0%;
+			transition: width 0.3s ease;
+		}
+		
+		@keyframes spin {
+			0% { transform: rotate(0deg); }
+			100% { transform: rotate(360deg); }
+		}
+
+		.explorer {
+			display: grid;
+			grid-template-columns: 250px 300px 1fr;
+			gap: 0;
+			flex: 1;
+			overflow: hidden;
+		}
+
+		.panel {
+			overflow-y: auto;
+			padding: 24px;
+			border-right: 1px solid #e5e7eb;
+		}
+
+		.panel:last-child {
+			border-right: none;
+		}
+
+		.panel h2 {
+			font-size: 16px;
+			font-weight: 600;
+			color: #374151;
+			margin-bottom: 16px;
+			text-transform: uppercase;
+			letter-spacing: 0.5px;
+		}
+
+		.course-list {
+			list-style: none;
+		}
+
+		.course-item {
+			padding: 12px 16px;
+			margin-bottom: 8px;
+			border-radius: 8px;
+			cursor: pointer;
+			transition: all 0.2s ease;
+			background: #f9fafb;
+			border: 2px solid transparent;
+			font-weight: 500;
+			color: #4b5563;
+		}
+
+		.course-item:hover {
+			background: #f3f4f6;
+			transform: translateX(4px);
+		}
+
+		.course-item.active {
+			background: linear-gradient(135deg,  #764ba2  0%, #4d62f0 100%);
+			color: white;
+			border-color: #4054db;
+		}
+
+		/* Instructor display styles */
+		.instructor-display {
+			background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+			border: 2px solid #fcd34d;
+			border-radius: 8px;
+			padding: 12px;
+			margin-bottom: 16px;
+			display: none;
+			animation: slideDown 0.3s ease;
+		}
+
+		.instructor-header {
+			display: flex;
+			align-items: center;
+			gap: 6px;
+			margin-bottom: 6px;
+		}
+
+		.instructor-icon {
+			width: 16px;
+			height: 16px;
+			color: #d97706;
+			flex-shrink: 0;
+		}
+
+		.instructor-label {
+			font-size: 11px;
+			font-weight: 600;
+			color: #d97706;
+			text-transform: uppercase;
+			letter-spacing: 0.5px;
+		}
+
+		.instructor-text {
+			font-size: 13px;
+			line-height: 1.5;
+			color: #92400e;
+			font-weight: 500;
+		}
+
+		.search-box {
+			margin-bottom: 16px;
+			position: relative;
+		}
+
+		.search-box input {
+			width: 100%;
+			padding: 12px 16px;
+			border: 2px solid #e5e7eb;
+			border-radius: 8px;
+			font-size: 14px;
+			transition: all 0.2s ease;
+		}
+
+		.search-box input:focus {
+			outline: none;
+			border-color: #3b82f6;
+			box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+		}
+
+		.topic-list {
+			list-style: none;
+		}
+
+		.topic-item {
+			padding: 10px 14px;
+			margin-bottom: 6px;
+			border-radius: 6px;
+			cursor: pointer;
+			transition: all 0.2s ease;
+			background: #f9fafb;
+			color: #374151;
+			font-size: 14px;
+			opacity: 0;
+			animation: fadeIn 0.3s ease forwards;
+		}
+
+		.topic-item:hover {
+			background: #e5e7eb;
+			transform: translateX(4px);
+		}
+
+		.topic-item.active {
+			background: linear-gradient(135deg,  #4d62f0  0%, #10b981 100%);
+			color: white;
+		}
+
+		.topic-definition-container {
+			background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+			border: 2px solid #bae6fd;
+			border-radius: 8px;
+			padding: 12px;
+			margin-bottom: 16px;
+			animation: slideDown 0.3s ease;
+		}
+
+		.topic-definition-header {
+			display: flex;
+			align-items: center;
+			gap: 6px;
+			margin-bottom: 8px;
+		}
+
+		.definition-icon {
+			width: 16px;
+			height: 16px;
+			color: #0369a1;
+			flex-shrink: 0;
+		}
+
+		.definition-label {
+			font-size: 11px;
+			font-weight: 600;
+			color: #0369a1;
+			text-transform: uppercase;
+			letter-spacing: 0.5px;
+		}
+
+		.topic-definition-text {
+			font-size: 13px;
+			line-height: 1.5;
+			color: #0c4a6e;
+		}
+
+		@keyframes fadeIn {
+			from {
+				opacity: 0;
+				transform: translateY(-10px);
+			}
+			to {
+				opacity: 1;
+				transform: translateY(0);
+			}
+		}
+
+		@keyframes slideDown {
+			from {
+				opacity: 0;
+				transform: translateY(-10px);
+			}
+			to {
+				opacity: 1;
+				transform: translateY(0);
+			}
+		}
+
+		.connections-content {
+			padding: 0;
+		}
+
+		.empty-state {
+			text-align: center;
+			padding: 60px 20px;
+			color: #9ca3af;
+		}
+
+		.empty-state svg {
+			width: 80px;
+			height: 80px;
+			margin-bottom: 16px;
+			opacity: 0.5;
+		}
+
+		.empty-state p {
+			font-size: 16px;
+		}
+
+		/* Filter Panel Styles */
+		.filter-panel {
+			background: #f9fafb;
+			border: 2px solid #e5e7eb;
+			border-radius: 8px;
+			padding: 16px;
+			margin-bottom: 20px;
+		}
+
+		.filter-header {
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			margin-bottom: 12px;
+			cursor: pointer;
+			user-select: none;
+		}
+
+		.filter-header h3 {
+			font-size: 14px;
+			font-weight: 600;
+			color: #374151;
+			display: flex;
+			align-items: center;
+			gap: 8px;
+		}
+
+		.filter-icon {
+			width: 18px;
+			height: 18px;
+		}
+
+		.collapse-toggle {
+			width: 20px;
+			height: 20px;
+			color: #6b7280;
+			transition: transform 0.2s ease;
+		}
+
+		.collapse-toggle.collapsed {
+			transform: rotate(-90deg);
+		}
+
+		.filter-content {
+			max-height: 500px;
+			overflow: hidden;
+			transition: max-height 0.3s ease;
+		}
+
+		.filter-content.collapsed {
+			max-height: 0;
+		}
+
+		.filter-section {
+			margin-bottom: 16px;
+		}
+
+		.filter-section:last-child {
+			margin-bottom: 0;
+		}
+
+		.filter-label {
+			font-size: 13px;
+			font-weight: 600;
+			color: #4b5563;
+			margin-bottom: 8px;
+			display: block;
+		}
+
+		.filter-button {
+			width: 100%;
+			padding: 10px 16px;
+			border: 2px solid #e5e7eb;
+			border-radius: 6px;
+			background: white;
+			color: #4b5563;
+			font-size: 13px;
+			font-weight: 500;
+			cursor: pointer;
+			transition: all 0.2s ease;
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+		}
+
+		.filter-button:hover {
+			border-color: #3b82f6;
+			color: #3b82f6;
+		}
+
+		.filter-button.active {
+			background: #3b82f6;
+			border-color: #3b82f6;
+			color: white;
+		}
+
+		.filter-button.secondary {
+			background: #f3f4f6;
+			border-color: #d1d5db;
+		}
+
+		.filter-button.secondary:hover {
+			background: #e5e7eb;
+		}
+		
+		button:disabled,
+		button[disabled]{
+		  border: 1px solid #999999;
+		  background-color: #cccccc;
+		  color: #666666;
+		}
+		
+		button:disabled,
+		button[disabled]:hover{
+			cursor: not-allowed;
+			pointer-events: none;
+		}
+
+
+		.slider-container {
+			margin-top: 8px;
+		}
+
+		.slider-label-row {
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			margin-bottom: 8px;
+		}
+
+		.slider-value {
+			background: #3b82f6;
+			color: white;
+			padding: 4px 10px;
+			border-radius: 12px;
+			font-size: 12px;
+			font-weight: 600;
+		}
+
+		.slider {
+			width: 100%;
+			height: 6px;
+			border-radius: 3px;
+			background: #e5e7eb;
+			outline: none;
+			-webkit-appearance: none;
+		}
+
+		.slider::-webkit-slider-thumb {
+			-webkit-appearance: none;
+			appearance: none;
+			width: 18px;
+			height: 18px;
+			border-radius: 50%;
+			background: #3b82f6;
+			cursor: pointer;
+			box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+		}
+
+		.slider::-moz-range-thumb {
+			width: 18px;
+			height: 18px;
+			border-radius: 50%;
+			background: #3b82f6;
+			cursor: pointer;
+			border: none;
+			box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+		}
+
+		.category-chips {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 6px;
+			margin-top: 8px;
+		}
+
+		.category-chip {
+			padding: 6px 12px;
+			border-radius: 16px;
+			font-size: 12px;
+			font-weight: 500;
+			cursor: pointer;
+			transition: all 0.2s ease;
+			border: 2px solid #e5e7eb;
+			background: white;
+			color: #6b7280;
+			user-select: none;
+		}
+
+		.category-chip:hover {
+			border-color: #d1d5db;
+			background: #f9fafb;
+		}
+
+		.category-chip.include {
+			background: #10b981;
+			border-color: #10b981;
+			color: white;
+		}
+
+		.category-chip.exclude {
+			background: #ef4444;
+			border-color: #ef4444;
+			color: white;
+		}
+
+		.filter-summary {
+			margin-top: 12px;
+			padding: 10px;
+			background: white;
+			border-radius: 6px;
+			font-size: 12px;
+			color: #6b7280;
+			border: 1px solid #e5e7eb;
+		}
+
+		.filter-summary-item {
+			display: flex;
+			align-items: center;
+			gap: 6px;
+			margin-bottom: 4px;
+		}
+
+		.filter-summary-item:last-child {
+			margin-bottom: 0;
+		}
+
+		.filter-summary-icon {
+			width: 14px;
+			height: 14px;
+			flex-shrink: 0;
+		}
+
+		/* Topic Header */
+		.topic-header {
+			padding: 24px;
+			background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+			border-bottom: 2px solid #bae6fd;
+		}
+
+		.topic-header h3 {
+			font-size: 20px;
+			font-weight: 600;
+			color: #0c4a6e;
+			margin-bottom: 8px;
+		}
+
+		.topic-header p {
+			font-size: 14px;
+			color: #0369a1;
+		}
+
+		/* Course Group Styles */
+		.course-group {
+			border-bottom: 1px solid #e5e7eb;
+		}
+
+		.course-group:last-child {
+			border-bottom: none;
+		}
+
+		.course-group-header {
+			padding: 16px 24px;
+			background: #f9fafb;
+			cursor: pointer;
+			transition: background 0.2s ease;
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			user-select: none;
+		}
+
+		.course-group-header:hover {
+			background: #f3f4f6;
+		}
+
+		.course-group-header-left {
+			display: flex;
+			align-items: center;
+			gap: 12px;
+		}
+
+		.collapse-icon {
+			width: 20px;
+			height: 20px;
+			color: #6b7280;
+			transition: transform 0.2s ease;
+			flex-shrink: 0;
+		}
+
+		.collapse-icon.collapsed {
+			transform: rotate(-90deg);
+		}
+
+		.course-group-title {
+			font-size: 15px;
+			font-weight: 600;
+			color: #374151;
+		}
+
+		.topic-count {
+			background: #e5e7eb;
+			color: #4b5563;
+			padding: 4px 10px;
+			border-radius: 12px;
+			font-size: 12px;
+			font-weight: 600;
+		}
+
+		.course-group-content {
+			max-height: 2000px;
+			overflow: hidden;
+			transition: max-height 0.3s ease;
+		}
+
+		.course-group-content.collapsed {
+			max-height: 0;
+		}
+
+		/* Connection Item Styles */
+		.connection-item {
+			padding: 14px 24px;
+			border-bottom: 1px solid #f3f4f6;
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			transition: background 0.2s ease;
+		}
+
+		.connection-item:hover {
+			background: #f9fafb;
+		}
+
+		.connection-item:last-child {
+			border-bottom: none;
+		}
+
+		.connection-text {
+			font-size: 14px;
+			color: #374151;
+			flex: 1;
+		}
+
+		.connection-meta {
+			display: flex;
+			align-items: center;
+			gap: 12px;
+		}
+
+		.match-score {
+			padding: 4px 10px;
+			border-radius: 12px;
+			font-size: 12px;
+			font-weight: 600;
+		}
+
+		.match-score.high {
+			background: #d1fae5;
+			color: #065f46;
+		}
+
+		.match-score.medium {
+			background: #fef3c7;
+			color: #92400e;
+		}
+
+		.match-score.low {
+			background: #fee2e2;
+			color: #991b1b;
+		}
+
+		.lightbulb-icon {
+			width: 20px;
+			height: 20px;
+			color: #d97706;
+			cursor: pointer;
+			transition: all 0.2s ease;
+		}
+
+		.lightbulb-icon:hover {
+			color: #f59e0b;
+			transform: scale(1.1);
+		}
+
+		/* Modal Styles */
+		.modal-overlay {
+			position: fixed;
+			top: 0;
+			left: 0;
+			right: 0;
+			bottom: 0;
+			background: rgba(0, 0, 0, 0.7);
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			z-index: 1000;
+			padding: 20px;
+			opacity: 0;
+			visibility: hidden;
+			transition: opacity 0.3s ease, visibility 0.3s ease;
+		}
+
+		.modal-overlay.active {
+			opacity: 1;
+			visibility: visible;
+		}
+
+		.modal {
+			background: white;
+			border-radius: 12px;
+			max-width: 600px;
+			width: 100%;
+			max-height: 80vh;
+			overflow: hidden;
+			display: flex;
+			flex-direction: column;
+			transform: scale(0.9);
+			transition: transform 0.3s ease;
+		}
+
+		.modal-overlay.active .modal {
+			transform: scale(1);
+		}
+
+		.modal-header {
+			padding: 24px;
+			border-bottom: 2px solid #e5e7eb;
+			display: flex;
+			justify-content: space-between;
+			align-items: flex-start;
+		}
+
+		.modal-header h3 {
+			font-size: 18px;
+			font-weight: 600;
+			color: #374151;
+			flex: 1;
+			padding-right: 20px;
+		}
+
+		.close-button {
+			width: 32px;
+			height: 32px;
+			border-radius: 50%;
+			background: #f3f4f6;
+			border: none;
+			cursor: pointer;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			transition: all 0.2s ease;
+			flex-shrink: 0;
+		}
+
+		.close-button:hover {
+			background: #e5e7eb;
+		}
+
+		.close-button svg {
+			width: 20px;
+			height: 20px;
+			color: #6b7280;
+		}
+
+		.modal-content {
+			padding: 24px;
+			overflow-y: auto;
+			flex: 1;
+		}
+
+		.explanation-meta {
+			display: flex;
+			gap: 16px;
+			margin-bottom: 20px;
+			padding-bottom: 20px;
+			border-bottom: 1px solid #e5e7eb;
+		}
+
+		.explanation-meta-item {
+			flex: 1;
+		}
+
+		.explanation-meta-label {
+			font-size: 11px;
+			font-weight: 600;
+			color: #6b7280;
+			text-transform: uppercase;
+			letter-spacing: 0.5px;
+			margin-bottom: 4px;
+		}
+
+		.explanation-meta-value {
+			font-size: 14px;
+			font-weight: 600;
+			color: #374151;
+		}
+
+		.explanation-text {
+			font-size: 15px;
+			line-height: 1.7;
+			color: #4b5563;
+		}
+
+		.no-explanation {
+			text-align: center;
+			padding: 40px 20px;
+			color: #9ca3af;
+		}
+
+		.no-explanation svg {
+			width: 48px;
+			height: 48px;
+			margin-bottom: 12px;
+			opacity: 0.5;
+		}
+	</style>
+</head>
+<body>
+	<!-- Loading overlay -->
+	<div class="loading-overlay" id="loadingOverlay">
+		<div class="loading-content">
+			<div class="loading-spinner"></div>
+			<div class="loading-text">Loading Data</div>
+			<div class="loading-progress" id="loadingProgress">Initializing...</div>
+			<div class="progress-bar-container">
+				<div class="progress-bar" id="progressBar"></div>
+			</div>
+		</div>
+	</div>
+
+	<div class="container">
+		<div class="header">
+			<h1>🔗 Topic Connection Explorer</h1>
+			<p>Explore relationships between topics across different courses</p>
+			<a href="upload.html" class="nav-button">+ Upload Syllabus</a>
+		</div>
+
+		<div class="explorer">
+			<!-- Courses Panel -->
+			<div class="panel">
+				<h2>Courses</h2>
+				<div id="instructorDisplay" class="instructor-display">
+					<div class="instructor-header">
+						<svg class="instructor-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+						</svg>
+						<span class="instructor-label">Instructor</span>
+					</div>
+					<div class="instructor-text" id="instructorText"></div>
+				</div>
+				<ul class="course-list" id="courseList"></ul>
+			</div>
+
+			<!-- Topics Panel -->
+			<div class="panel">
+				<h2>Topics</h2>
+				<div class="search-box">
+					<input type="text" id="topicSearch" placeholder="Search topics...">
+				</div>
+				<div id="topicDefinition" class="topic-definition-container" style="display: none;">
+					<div class="topic-definition-header">
+						<svg class="definition-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+						</svg>
+						<span class="definition-label">Definition</span>
+					</div>
+					<div class="topic-definition-text" id="topicDefinitionText"></div>
+				</div>
+				<ul class="topic-list" id="topicList"></ul>
+			</div>
+
+			<!-- Connections Panel -->
+			<div class="panel">
+				<h2>Connections</h2>
+				
+				<!-- Graph view -->				
+				<div class="filter-panel">
+					
+					<div class="filter-header" onclick="toggleGraphViewPanel()">
+						<h3>
+							<svg fill="currentColor" viewBox="0 0 24 24" style="width: 20px; height: 20px;">
+								<!-- Top node -->
+								<circle cx="12" cy="4" r="2"/>
+								<!-- Left node -->
+								<circle cx="4" cy="12" r="2"/>
+								<!-- Right node -->
+								<circle cx="20" cy="12" r="2"/>
+								<!-- Bottom node -->
+								<circle cx="12" cy="20" r="2"/>
+								<!-- Center node -->
+								<circle cx="12" cy="12" r="2.5"/>
+								
+								<!-- Edges as strokes -->
+								<line x1="12" y1="4" x2="12" y2="12" stroke="currentColor" stroke-width="1.5"/>
+								<line x1="4" y1="12" x2="12" y2="12" stroke="currentColor" stroke-width="1.5"/>
+								<line x1="20" y1="12" x2="12" y2="12" stroke="currentColor" stroke-width="1.5"/>
+								<line x1="12" y1="20" x2="12" y2="12" stroke="currentColor" stroke-width="1.5"/>
+							</svg>
+							Graph View
+						</h3>
+						<svg class="collapse-toggle" id="graphToggle" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+						</svg>
+					</div>
+					<div class="filter-content" id="graphView">
+						<button class="filter-button" id="showGraph" onclick="viewTopicGraph()">Show Topic in Graph View</button>
+					</div>
+				</div>
+				<!-- Filter Panel -->
+				<div class="filter-panel">
+					<div class="filter-header" onclick="toggleFilterPanel()">
+						<h3>
+							<svg class="filter-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path>
+							</svg>
+							Filters
+						</h3>
+						<svg class="collapse-toggle" id="filterToggle" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+						</svg>
+					</div>
+					<div class="filter-content" id="filterContent">
+						<!-- Same Course Filter -->
+						<div class="filter-section">
+							<label class="filter-label">Display Options</label>
+							<button class="filter-button" id="sameCourseToggle" onclick="toggleSameCourse()">
+								<span>Hide Same Course</span>
+								<svg id="sameCourseIcon" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+									<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+									<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+								</svg>
+							</button>
+						</div>
+
+						<!-- Top K Slider -->
+						<div class="filter-section">
+							<label class="filter-label">Maximum Connections Shown</label>
+							<div class="slider-container">
+								<div class="slider-label-row">
+									<span style="font-size: 12px; color: #6b7280;">Top</span>
+									<span class="slider-value" id="sliderValue">25</span>
+								</div>
+								<input type="range" min="1" max="50" value="25" class="slider" id="topKSlider">
+							</div>
+						</div>
+
+						<!-- Category Filter -->
+						<div class="filter-section">
+							<label class="filter-label">Categories</label>
+							<div class="category-chips" id="categoryChips"></div>
+						</div>
+
+						<!-- Filter Summary -->
+						<div class="filter-summary" id="filterSummary"></div>
+
+						<!-- Clear Filters Button -->
+						<button class="filter-button secondary" onclick="clearAllFilters()" style="margin-top: 12px;">
+							Clear All Filters
+						</button>
+					</div>
+				</div>
+
+				<div class="connections-content" id="connectionsContent">
+					<div class="empty-state">
+						<svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+						</svg>
+						<p>Select a topic to view connections</p>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- Explanation Modal -->
+	<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+		<div class="modal" onclick="event.stopPropagation()">
+			<div class="modal-header">
+				<h3 id="modalTitle"></h3>
+				<button class="close-button" onclick="closeModal()">
+					<svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+					</svg>
+				</button>
+			</div>
+			<div class="modal-content" id="modalContent"></div>
+		</div>
+	</div>
+
+	<script>
+		// ── AWS API endpoint ────────────────────────────────────────────────────────
+		// Set this to your API Gateway endpoint after running aws/deploy.py
+		const API_BASE_URL = 'REPLACE_WITH_API_ENDPOINT';
+		// ────────────────────────────────────────────────────────────────────────────
+
+		let topicData = {};
+		let instructorData = {};
+		let courseInfoData = {};
+		let topicMetadata = {};
+		let currentCourse = null;
+		let currentTopic = null;
+		let filterPanelCollapsed = false;
+		let graphViewCollapsed = false;
+		let hideSameCourse = false;
+		let categoryFilters = {};
+		let topKValue = 25;
+		let collapsedCourses = new Set();
+		let initialLoadComplete = false;
+
+		// Fetches topic list from DynamoDB via Lambda (cached in Lambda memory after first call)
+		async function loadJSON() {
+		    document.getElementById('topicSearch').value = '';
+			updateProgress('Loading topic list...', 10);
+			const response = await fetch(`${API_BASE_URL}/api/topics`);
+			updateProgress('Parsing topic data...', 45);
+			const data = await response.json();
+
+			// Build topicData as topic_key → null (connections fetched on demand)
+			const topicKeys = {};
+			data.topics.forEach(key => { topicKeys[key] = null; });
+
+			return { topicKeys, _metadata: data._metadata };
+		}
+
+		async function loadInstructorData() {
+			updateProgress('Loading instructor information...', 50);
+			const response = await fetch('data/instructors.json');
+			const text = await response.text();
+			updateProgress('Parsing instructor data...', 60);
+			return JSON.parse(text);
+		}
+
+		async function loadCourseInfo() {
+			updateProgress('Loading course information...', 70);
+			const response = await fetch('data/course_info.json');
+			const text = await response.text();
+			updateProgress('Parsing course data...', 80);
+			return JSON.parse(text);
+		}
+
+		function updateProgress(message, percent) {
+			const progressText = document.getElementById('loadingProgress');
+			const progressBar = document.getElementById('progressBar');
+			
+			if (progressText) progressText.textContent = message;
+			if (progressBar) progressBar.style.width = percent + '%';
+		}
+
+		function hideLoadingOverlay() {
+			updateProgress('Ready!', 100);
+			setTimeout(() => {
+				const overlay = document.getElementById('loadingOverlay');
+				overlay.style.opacity = '0';
+				setTimeout(() => {
+					overlay.style.display = 'none';
+				}, 300);
+			}, 500);
+		}
+
+		function toggleFilterPanel() {
+			filterPanelCollapsed = !filterPanelCollapsed;
+			const content = document.getElementById('filterContent');
+			const toggle = document.getElementById('filterToggle');
+			
+			if (filterPanelCollapsed) {
+				content.classList.add('collapsed');
+				toggle.classList.add('collapsed');
+			} else {
+				content.classList.remove('collapsed');
+				toggle.classList.remove('collapsed');
+			}
+		}
+		
+		function toggleGraphViewPanel() {
+			graphViewCollapsed = !graphViewCollapsed;
+			const content = document.getElementById('graphView');
+			const toggle = document.getElementById('graphToggle');
+			
+			if (graphViewCollapsed) {
+				content.classList.add('collapsed');
+				toggle.classList.add('collapsed');
+			} else {
+				content.classList.remove('collapsed');
+				toggle.classList.remove('collapsed');
+			}
+		}
+
+		function toggleSameCourse() {
+			hideSameCourse = !hideSameCourse;
+			const button = document.getElementById('sameCourseToggle');
+			const icon = document.getElementById('sameCourseIcon');
+			
+			if (hideSameCourse) {
+				button.classList.add('active');
+				// Change to eye-off (crossed out eye)
+				icon.innerHTML = `
+					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"></path>
+				`;
+			} else {
+				button.classList.remove('active');
+				// Change to regular eye
+				icon.innerHTML = `
+					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+				`;
+			}
+			updateFilterSummary();
+            if (currentTopic) {
+                displayConnections(currentTopic);
+            }
+			updateURLParams();
+		}
+
+		function initializeSlider() {
+			const slider = document.getElementById('topKSlider');
+			const valueDisplay = document.getElementById('sliderValue');
+			
+			slider.addEventListener('input', (e) => {
+				topKValue = parseInt(e.target.value);
+				valueDisplay.textContent = topKValue;
+			});
+			
+			slider.addEventListener('change', () => {
+				updateFilterSummary();
+				if (currentTopic) {
+					displayConnections(currentTopic);
+				}
+				updateURLParams();
+			});
+		}
+
+		function initializeCategories() {
+			const categories = new Set();
+			
+			// Parse categories from the new format: "Category1: 10.0%; Category2: 20.5%"
+			Object.values(topicMetadata).forEach(meta => {
+				if (meta.category && typeof meta.category === 'string') {
+					// Split by semicolon and extract category names
+					const parts = meta.category.split(';');
+					parts.forEach(part => {
+						const match = part.trim().match(/^([^:]+):/);
+						if (match) {
+							categories.add(match[1].trim());
+						}
+					});
+				}
+			});
+			
+			updateCategoryChips();
+		}
+
+		function updateCategoryChips() {
+			const container = document.getElementById('categoryChips');
+			const categories = new Set();
+			
+			// Extract categories from metadata with new format
+			Object.values(topicMetadata).forEach(meta => {
+				if (meta.category && typeof meta.category === 'string') {
+					const parts = meta.category.split(';');
+					parts.forEach(part => {
+						const match = part.trim().match(/^([^:]+):/);
+						if (match) {
+							categories.add(match[1].trim());
+						}
+					});
+				}
+			});
+			
+			const sortedCategories = Array.from(categories).sort();
+			
+			container.innerHTML = sortedCategories.map(cat => {
+				const state = categoryFilters[cat] || 'neutral';
+				return `<div class="category-chip ${state}" onclick="toggleCategoryFilter('${cat}')">${cat}</div>`;
+			}).join('');
+			updateURLParams();
+		}
+
+		function toggleCategoryFilter(category) {
+			const currentState = categoryFilters[category] || 'neutral';
+			
+			if (currentState === 'neutral') {
+				categoryFilters[category] = 'include';
+			} else if (currentState === 'include') {
+				categoryFilters[category] = 'exclude';
+			} else {
+				delete categoryFilters[category];
+			}
+			
+			updateCategoryChips();
+			updateFilterSummary();
+			
+			if (currentTopic) {
+				displayConnections(currentTopic);
+			}
+		}
+
+		function updateFilterSummary() {
+			const summary = document.getElementById('filterSummary');
+			const parts = [];
+			
+			if (hideSameCourse) {
+				parts.push(`
+					<div class="filter-summary-item">
+						<svg class="filter-summary-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
+						</svg>
+						<span>Hiding same-course connections</span>
+					</div>
+				`);
+			}
+			
+			const includedCategories = Object.entries(categoryFilters)
+				.filter(([_, state]) => state === 'include')
+				.map(([cat, _]) => cat);
+			
+			if (includedCategories.length > 0) {
+				parts.push(`
+					<div class="filter-summary-item">
+						<svg class="filter-summary-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+						</svg>
+						<span>Including: ${includedCategories.join(', ')}</span>
+					</div>
+				`);
+			}
+			
+			const excludedCategories = Object.entries(categoryFilters)
+				.filter(([_, state]) => state === 'exclude')
+				.map(([cat, _]) => cat);
+			
+			if (excludedCategories.length > 0) {
+				parts.push(`
+					<div class="filter-summary-item">
+						<svg class="filter-summary-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+						</svg>
+						<span>Excluding: ${excludedCategories.join(', ')}</span>
+					</div>
+				`);
+			}
+			
+			if (topKValue < 50) {
+				parts.push(`
+					<div class="filter-summary-item">
+						<svg class="filter-summary-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 11l5-5m0 0l5 5m-5-5v12"></path>
+						</svg>
+						<span>Showing top ${topKValue} connections</span>
+					</div>
+				`);
+			}
+			
+			if (parts.length === 0) {
+				summary.innerHTML = '<div style="text-align: center;">No filters active</div>';
+			} else {
+				summary.innerHTML = parts.join('');
+			}
+		}
+
+		function initializeCourses() {
+			document.getElementById("showGraph").disabled = true;
+			const courseList = document.getElementById('courseList');
+			const courses = new Set();
+			
+			Object.keys(topicData).forEach(key => {
+				const course = key.split(':')[0].trim();
+				courses.add(course);
+			});
+			
+			const sortedCourses = Array.from(courses).sort();
+			
+			courseList.innerHTML = sortedCourses.map(course => 
+				`<li class="course-item" data-course="${course}">${course}</li>`
+			).join('');
+			
+			courseList.querySelectorAll('.course-item').forEach(item => {
+				item.addEventListener('click', () => selectCourse(item.dataset.course));
+			});
+		}
+
+		function selectCourse(courseName) {
+			currentCourse = courseName;
+			currentTopic = null;
+			
+			document.querySelectorAll('.course-item').forEach(item => {
+				item.classList.toggle('active', item.dataset.course === courseName);
+			});
+			
+			// Update instructor display
+			const instructorDisplay = document.getElementById('instructorDisplay');
+			const instructorText = document.getElementById('instructorText');
+			
+			try {
+				if (instructorData[courseName]) {
+					let instructorDisplay_text = '';
+					
+					if (typeof instructorData[courseName] === 'string') {
+						// If it's a string, replace commas with line breaks
+						instructorDisplay_text = instructorData[courseName].replace(/,/g, '<br>');
+					} else if (Array.isArray(instructorData[courseName])) {
+						// If it's an array, join with line breaks
+						instructorDisplay_text = instructorData[courseName].join('<br>');
+					} else {
+						// If it's something else, convert to string
+						instructorDisplay_text = String(instructorData[courseName]);
+					}
+					
+					instructorText.innerHTML = instructorDisplay_text;
+					instructorDisplay.style.display = 'block';
+				} else {
+					instructorDisplay.style.display = 'none';
+				}
+			} catch (error) {
+				console.error('Error displaying instructor data:', error, instructorData[courseName]);
+				instructorDisplay.style.display = 'none';
+			}
+			
+			// Hide topic definition when switching courses
+			document.getElementById('topicDefinition').style.display = 'none';
+			updateURLParams();
+			displayTopics();
+			showEmptyState();
+		}
+
+		function displayTopics(searchTerm = '') {
+			const topicList = document.getElementById('topicList');
+			
+			// If there's a search term, search globally across all courses
+			// Otherwise, require a course to be selected
+			if (!searchTerm && !currentCourse) {
+				topicList.innerHTML = '<li style="padding: 20px; text-align: center; color: #9ca3af;">Select a course or search for a topic</li>';
+				return;
+			}
+			
+			const topics = Object.keys(topicData)
+				.filter(key => {
+					// If searching, search all courses; otherwise filter by current course
+					if (searchTerm) {
+						return true; // Include all courses when searching
+					} else {
+						return key.startsWith(currentCourse + ':');
+					}
+				})
+				.map(key => ({
+					key: key,
+					name: key.split(':')[1].trim(),
+					course: key.split(':')[0].trim()
+				}))
+				.filter(topic => {
+					if (searchTerm === '') return true;
+					const searchLower = searchTerm.toLowerCase();
+					return topic.name.toLowerCase().includes(searchLower) || 
+					       topic.course.toLowerCase().includes(searchLower);
+				})
+				.sort((a, b) => {
+					// Sort by course first, then by topic name
+					if (a.course !== b.course) {
+						return a.course.localeCompare(b.course);
+					}
+					return a.name.localeCompare(b.name);
+				});
+			
+			if (topics.length === 0) {
+				topicList.innerHTML = '<li style="padding: 20px; text-align: center; color: #9ca3af;">No topics found</li>';
+				return;
+			}
+			
+			// Group by course when searching globally
+			if (searchTerm) {
+				let html = '';
+				let currentGroup = '';
+				topics.forEach((topic, index) => {
+					if (topic.course !== currentGroup) {
+						if (currentGroup !== '') {
+							html += '</div>'; // Close previous group
+						}
+						currentGroup = topic.course;
+						html += `<div style="margin-top: 12px; margin-bottom: 8px; padding: 8px 14px; background: #e5e7eb; border-radius: 6px; font-weight: 600; font-size: 12px; color: #374151; text-transform: uppercase; letter-spacing: 0.5px;">${currentGroup}</div>`;
+					}
+					html += `<li class="topic-item" data-topic="${topic.key}" style="animation-delay: ${index * 0.02}s">${topic.name}</li>`;
+				});
+				topicList.innerHTML = html;
+			} else {
+				// When not searching, display topics without course headers
+				topicList.innerHTML = topics.map((topic, index) => 
+					`<li class="topic-item" data-topic="${topic.key}" style="animation-delay: ${index * 0.02}s">${topic.name}</li>`
+				).join('');
+			}
+			
+			topicList.querySelectorAll('.topic-item').forEach(item => {
+				item.addEventListener('click', () => selectTopic(item.dataset.topic));
+			});
+		}
+		
+		function viewTopicGraph(){
+			const params = new URLSearchParams();
+    
+			// Save current state
+			if (currentCourse) params.set('course', currentCourse);
+			if (currentTopic) params.set('topic', currentTopic);
+			if (hideSameCourse) params.set('hideSameCourse', '1');
+			params.set('topK', topKValue);
+			
+			// Save category filters
+			const activeFilters = Object.entries(categoryFilters)
+				.filter(([cat, active]) => active)
+				.map(([cat]) => cat);
+			if (activeFilters.length > 0) {
+				params.set('filters', activeFilters.join(','));
+			}
+			
+			// Navigate to graph with state
+			window.location.href = 'graph.html?' + params.toString() + 
+								   (currentTopic ? '#' + encodeURIComponent(currentTopic) : '');		
+		}
+
+		function selectTopic(topicKey) {
+			currentTopic = topicKey;
+			
+			// Extract the course from the topic key and update course selection
+			const topicCourse = topicKey.split(':')[0].trim();
+			if (topicCourse !== currentCourse) {
+				currentCourse = topicCourse;
+				
+				// Update course selection visually
+				document.querySelectorAll('.course-item').forEach(item => {
+					item.classList.toggle('active', item.dataset.course === topicCourse);
+				});
+				
+				// Update instructor display
+				const instructorDisplay = document.getElementById('instructorDisplay');
+				const instructorText = document.getElementById('instructorText');
+				
+				try {
+					if (instructorData[topicCourse]) {
+						let instructorDisplay_text = '';
+						
+						if (typeof instructorData[topicCourse] === 'string') {
+							instructorDisplay_text = instructorData[topicCourse].replace(/,/g, '<br>');
+						} else if (Array.isArray(instructorData[topicCourse])) {
+							instructorDisplay_text = instructorData[topicCourse].join('<br>');
+						} else {
+							instructorDisplay_text = String(instructorData[topicCourse]);
+						}
+						
+						instructorText.innerHTML = instructorDisplay_text;
+						instructorDisplay.style.display = 'block';
+					} else {
+						instructorDisplay.style.display = 'none';
+					}
+				} catch (error) {
+					console.error('Error displaying instructor data:', error, instructorData[topicCourse]);
+					instructorDisplay.style.display = 'none';
+				}
+			}
+			
+			document.querySelectorAll('.topic-item').forEach(item => {
+				item.classList.toggle('active', item.dataset.topic === topicKey);
+			});
+			
+			// Update topic definition display
+			const topicDefinition = document.getElementById('topicDefinition');
+			const topicDefinitionText = document.getElementById('topicDefinitionText');
+			
+			// Check if we have definition data for this specific topic
+			const metadata = topicMetadata[topicKey];
+			if (metadata && metadata.definition) {
+				topicDefinitionText.textContent = metadata.definition;
+				topicDefinition.style.display = 'block';
+			} else {
+				topicDefinition.style.display = 'none';
+			}
+			document.getElementById("showGraph").disabled = false;
+			updateURLParams();
+
+			// Fetch connections from API if not yet loaded for this topic
+			if (topicData[topicKey] === null) {
+				const content = document.getElementById('connectionsContent');
+				content.innerHTML = `
+					<div class="empty-state">
+						<div class="loading-spinner" style="width:40px;height:40px;border-width:3px;margin:0 auto 12px;"></div>
+						<p>Loading connections...</p>
+					</div>`;
+				fetch(`${API_BASE_URL}/api/connections?topic=${encodeURIComponent(topicKey)}`)
+					.then(r => r.json())
+					.then(data => {
+						topicData[topicKey] = data.connections;
+						// Store definition now that we have it
+						if (data.definition) {
+							if (!topicMetadata[topicKey]) topicMetadata[topicKey] = {};
+							topicMetadata[topicKey].definition = data.definition;
+							if (currentTopic === topicKey) {
+								document.getElementById('topicDefinitionText').textContent = data.definition;
+								document.getElementById('topicDefinition').style.display = 'block';
+							}
+						}
+						// Only render if this topic is still selected
+						if (currentTopic === topicKey) displayConnections(topicKey);
+					})
+					.catch(err => {
+						console.error('Failed to load connections:', err);
+						content.innerHTML = '<div class="empty-state"><p>Error loading connections. Please try again.</p></div>';
+					});
+			} else {
+				displayConnections(topicKey);
+			}
+		}
+
+		function getScoreClass(score) {
+			if (score >= 0.9) return 'high';
+			if (score >= 0.8) return 'medium';
+			return 'low';
+		}
+
+		function showExplanation(course, topic, score, explanation) {
+			const modal = document.getElementById('modalOverlay');
+			const title = document.getElementById('modalTitle');
+			const content = document.getElementById('modalContent');
+			
+			title.textContent = topic;
+			
+			const scoreClass = getScoreClass(score);
+			const scorePercent = (score * 100).toFixed(0);
+			
+			if (explanation) {
+				content.innerHTML = `
+					<div class="explanation-meta">
+						<div class="explanation-meta-item">
+							<div class="explanation-meta-label">Course</div>
+							<div class="explanation-meta-value">${course}</div>
+						</div>
+						<div class="explanation-meta-item">
+							<div class="explanation-meta-label">Match Score</div>
+							<div class="explanation-meta-value">
+								<span class="match-score ${scoreClass}">${scorePercent}%</span>
+							</div>
+						</div>
+					</div>
+					<div class="explanation-text">${explanation}</div>
+				`;
+			} else {
+				content.innerHTML = `
+					<div class="explanation-meta">
+						<div class="explanation-meta-item">
+							<div class="explanation-meta-label">Course</div>
+							<div class="explanation-meta-value">${course}</div>
+						</div>
+						<div class="explanation-meta-item">
+							<div class="explanation-meta-label">Match Score</div>
+							<div class="explanation-meta-value">
+								<span class="match-score ${scoreClass}">${scorePercent}%</span>
+							</div>
+						</div>
+					</div>
+					<div class="no-explanation">
+						<svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+						</svg>
+						<p>No explanation available for this connection</p>
+					</div>
+				`;
+			}
+			
+			modal.classList.add('active');
+		}
+
+		function closeModal(event) {
+			if (event && event.target !== document.getElementById('modalOverlay')) {
+				return;
+			}
+			document.getElementById('modalOverlay').classList.remove('active');
+		}
+
+		function parseCategories(categoryString) {
+			// Parse "Category1: 10.0%; Category2: 20.5%" format
+			// Returns object like {Category1: 10.0, Category2: 20.5}
+			const result = {};
+			if (!categoryString || typeof categoryString !== 'string') {
+				return result;
+			}
+			
+			const parts = categoryString.split(';');
+			parts.forEach(part => {
+				const match = part.trim().match(/^([^:]+):\s*([\d.]+)%/);
+				if (match) {
+					const category = match[1].trim();
+					const percentage = parseFloat(match[2]);
+					result[category] = percentage;
+				}
+			});
+			
+			return result;
+		}
+
+		function getMaxCategoryPercentage(connectionKey, categoryName) {
+			// Get the percentage for a specific category in a connection
+			const metadata = topicMetadata[connectionKey];
+			if (!metadata || !metadata.category) {
+				return 0;
+			}
+			
+			const categories = parseCategories(metadata.category);
+			return categories[categoryName] || 0;
+		}
+
+		function shouldIncludeConnection(connectionKey) {
+			const metadata = topicMetadata[connectionKey];
+			if (!metadata || !metadata.category) {
+				// If no category info, include by default unless categories are being filtered
+				const hasIncludedCategories = Object.values(categoryFilters).some(v => v === 'include');
+				return !hasIncludedCategories;
+			}
+			
+			const categories = parseCategories(metadata.category);
+			
+			// Check each active filter
+			for (const [filterCategory, filterState] of Object.entries(categoryFilters)) {
+				const percentage = categories[filterCategory] || 0;
+				
+				// If explicitly excluded and this connection has ANY percentage in that category, exclude it
+				if (filterState === 'exclude' && percentage > 0) {
+					return false;
+				}
+			}
+			
+			// If any categories are included, check if this connection has significant membership
+			const includedCategories = Object.entries(categoryFilters)
+				.filter(([_, state]) => state === 'include')
+				.map(([cat, _]) => cat);
+			
+			if (includedCategories.length > 0) {
+				// Connection must have at least one included category with >0% membership
+				const hasIncludedCategory = includedCategories.some(cat => {
+					const percentage = categories[cat] || 0;
+					return percentage > 0;
+				});
+				
+				return hasIncludedCategory;
+			}
+			
+			return true;
+		}
+
+		function displayConnections(topicKey) {
+			const content = document.getElementById('connectionsContent');
+			const connections = topicData[topicKey];
+			if (!connections) return; // not yet loaded; selectTopic handles the fetch
+			const topicName = topicKey.split(':')[1].trim();
+			const sourceCourse = topicKey.split(':')[0].trim();
+			
+			const grouped = {};
+			let totalConnections = 0;
+			let filteredCount = 0;
+			
+			const validConnections = [];
+			connections.forEach(conn => {
+				let course, connTopicName, score = 0.75, connectionKey;
+				
+				if (typeof conn === 'string') {
+					[course, connTopicName] = conn.split(':').map(s => s.trim());
+					connectionKey = conn;
+				} else if (typeof conn === 'object') {
+					[course, connTopicName] = conn.topic.split(':').map(s => s.trim());
+					score = conn.score || 0.75;
+					connectionKey = conn.topic;
+				}
+				
+				totalConnections++;
+				
+				if (hideSameCourse && course === sourceCourse) {
+					filteredCount++;
+					return;
+				}
+				
+				if (!shouldIncludeConnection(connectionKey)) {
+					filteredCount++;
+					return;
+				}
+				
+				validConnections.push({
+					course,
+					name: connTopicName,
+					score: score,
+					explanation: conn.explanation || null,
+					key: connectionKey
+				});
+			});
+			
+			validConnections.sort((a, b) => b.score - a.score);
+			const topKConnections = validConnections.slice(0, topKValue);
+			
+			filteredCount += (validConnections.length - topKConnections.length);
+			
+			topKConnections.forEach(conn => {
+				if (!grouped[conn.course]) {
+					grouped[conn.course] = [];
+				}
+				grouped[conn.course].push(conn);
+			});
+			
+			const sortedCourses = Object.keys(grouped).sort();
+			const displayedCount = totalConnections - filteredCount;
+			
+			let html = `
+				<div class="topic-header">
+					<h3>${topicName}</h3>
+					<p>Showing ${displayedCount} of ${totalConnections} connections across ${sortedCourses.length} courses</p>
+				</div>
+			`;
+			
+			if (sortedCourses.length === 0) {
+				html += `
+					<div class="empty-state">
+						<svg fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 60px; height: 60px;">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+						</svg>
+						<p style="margin-top: 12px;">No connections match your current filters</p>
+						<button class="filter-button secondary" style="margin-top: 16px; width: auto; padding: 8px 16px;" onclick="clearAllFilters()">Clear Filters</button>
+					</div>
+				`;
+			} else {
+				sortedCourses.forEach((course, courseIndex) => {
+					const isCollapsed = collapsedCourses.has(course);
+					const collapseClass = isCollapsed ? 'collapsed' : '';
+					
+					html += `
+						<div class="course-group">
+							<div class="course-group-header" data-course="${course}">
+								<div class="course-group-header-left">
+									<svg class="collapse-icon ${collapseClass}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+										<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+									</svg>
+									<span class="course-group-title">${course}</span>
+								</div>
+								<span class="topic-count">${grouped[course].length}</span>
+							</div>
+							<div class="course-group-content ${collapseClass}">
+					`;
+					
+					grouped[course].forEach((conn, connIndex) => {
+						const scoreClass = getScoreClass(conn.score);
+						const scorePercent = (conn.score * 100).toFixed(0);
+						const connId = `conn-${courseIndex}-${connIndex}`;
+						
+						html += `
+							<div class="connection-item">
+								<span class="connection-text">${conn.name}</span>
+								<div class="connection-meta">
+									<span class="match-score ${scoreClass}">${scorePercent}%</span>
+									<svg class="lightbulb-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" 
+										data-conn-id="${connId}">
+										<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path>
+									</svg>
+								</div>
+							</div>
+						`;
+						
+						if (!window.connectionDataMap) {
+							window.connectionDataMap = {};
+						}
+						window.connectionDataMap[connId] = {
+							course: course,
+							topic: conn.name,
+							score: conn.score,
+							explanation: conn.explanation
+						};
+					});
+					
+					html += '</div></div>';
+				});
+			}
+			
+			content.innerHTML = html;
+			
+			document.querySelectorAll('.course-group-header').forEach(header => {
+				header.addEventListener('click', (event) => {
+					const courseName = header.dataset.course;
+					toggleCourse(courseName, event);
+				});
+			});
+			
+			document.querySelectorAll('.lightbulb-icon').forEach(icon => {
+				icon.addEventListener('click', (event) => {
+					event.stopPropagation();
+					const connId = icon.dataset.connId;
+					const connData = window.connectionDataMap[connId];
+					if (connData) {
+						showExplanation(connData.course, connData.topic, connData.score, connData.explanation);
+					}
+				});
+			});
+			
+			document.querySelectorAll('.course-group').forEach(group => {
+				const header = group.querySelector('.course-group-header');
+				const courseName = header.querySelector('.course-group-title').textContent;
+				const icon = header.querySelector('.collapse-icon');
+				const content = header.nextElementSibling;
+				
+				if (collapsedCourses.has(courseName)) {
+					icon.classList.add('collapsed');
+					content.classList.add('collapsed');
+					content.style.maxHeight = '0';
+				} else {
+					icon.classList.remove('collapsed');
+					content.classList.remove('collapsed');
+					content.style.maxHeight = content.scrollHeight + 'px';
+				}
+			});
+		}
+
+		function toggleCourse(courseName, event) {
+			if (event) {
+				event.stopPropagation();
+			}
+			
+			if (collapsedCourses.has(courseName)) {
+				collapsedCourses.delete(courseName);
+			} else {
+				collapsedCourses.add(courseName);
+			}
+			
+			const headers = document.querySelectorAll('.course-group-header');
+			headers.forEach(header => {
+				const title = header.querySelector('.course-group-title');
+				if (title && title.textContent === courseName) {
+					const icon = header.querySelector('.collapse-icon');
+					const content = header.nextElementSibling;
+					
+					if (collapsedCourses.has(courseName)) {
+						icon.classList.add('collapsed');
+						content.classList.add('collapsed');
+						content.style.maxHeight = '0';
+					} else {
+						icon.classList.remove('collapsed');
+						content.classList.remove('collapsed');
+						content.style.maxHeight = content.scrollHeight + 'px';
+					}
+				}
+			});
+		}
+
+		function clearAllFilters() {
+			hideSameCourse = false;
+			categoryFilters = {};
+			topKValue = 25;
+			
+			document.getElementById('sameCourseToggle').classList.remove('active');
+			document.getElementById('topKSlider').value = 25;
+			document.getElementById('sliderValue').textContent = '25';
+			updateCategoryChips();
+			updateFilterSummary();
+			
+			if (currentTopic) {
+				displayConnections(currentTopic);
+			}
+		}
+
+		function showEmptyState() {
+			const content = document.getElementById('connectionsContent');
+			content.innerHTML = `
+				<div class="empty-state">
+					<svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+					</svg>
+					<p>Select a topic to view connections</p>
+				</div>
+			`;
+		}
+
+		function updateURLParams() {
+		    // Don't clear the params before we load them!
+		    if (!initialLoadComplete) {
+		        return;
+		    }
+			const params = new URLSearchParams();
+			
+			// Add current states to url params
+			if (currentCourse) params.set('course', currentCourse);
+			if (currentTopic) params.set('topic', currentTopic);
+			if (hideSameCourse) params.set('hideSameCourse', '1');
+			if (topKValue!== 25) params.set('topK', topKValue);
+			
+			// Add filter states 
+			const activeFilters = Object.entries(categoryFilters)
+				.filter(([cat, active]) => active)
+				.map(([cat]) => cat);
+			if (activeFilters.length > 0) {
+				params.set('filters', activeFilters.join(','));
+			}
+			
+			// Update URL without reload 
+			const newURL = params.toString()
+				? window.location.pathname + '?' + params.toString()
+				: window.location.pathname;
+			
+			window.history.replaceState(null, '', newURL);
+		}
+
+		function restoreStateFromURL() {
+			const urlParams = new URLSearchParams(window.location.search);
+			console.log(urlParams);
+			// Restore course first
+			if (urlParams.has('course')) {
+				const course = urlParams.get('course');
+				selectCourse(course);
+			}
+			
+			// Then restore topic (this will now work because topicData is loaded)
+			if (urlParams.has('topic')) {
+				const topic = urlParams.get('topic');
+				// Topic should already be in "COURSE: TOPIC" format
+				if (topicData[topic]) {
+					selectTopic(topic);
+				} else {
+					console.warn('Topic not found in data:', topic);
+				}
+			}
+			
+			// Restore filters
+			if (urlParams.has('hideSameCourse')) {
+				hideSameCourse = true;
+				const button = document.getElementById('sameCourseToggle');
+				if (button) button.classList.add('active');
+			}
+			
+			// *** FIX FOR SLIDER - Force update both variable AND DOM ***
+			if (urlParams.has('topK')) {
+				topKValue = parseInt(urlParams.get('topK'));
+				const slider = document.getElementById('topKSlider');
+				const valueDisplay = document.getElementById('sliderValue');
+				
+				if (slider) {
+					slider.value = topKValue;
+				}
+				if (valueDisplay) {
+					valueDisplay.textContent = topKValue;
+				}
+			}
+			
+			if (urlParams.has('filters')) {
+				const filters = urlParams.get('filters').split(',');
+				filters.forEach(filter => {
+					categoryFilters[filter] = true;
+				});
+				updateCategoryChips();
+			}
+			
+			// Update filter summary and refresh display at the end
+			updateFilterSummary();
+			if (currentTopic) {
+				displayConnections(currentTopic);
+			}
+		}
+		
+
+
+		document.getElementById('topicSearch').addEventListener('input', (e) => {
+			displayTopics(e.target.value);
+		});
+
+		// Initialize with progress tracking
+		updateProgress('Starting...', 0);
+		
+		Promise.all([
+			loadJSON(),
+			loadInstructorData(),
+			loadCourseInfo()
+		]).then(([data, instructors, courseInfo]) => {
+			updateProgress('Processing data...', 85);
+
+			topicData     = data.topicKeys;   // topic_key → null (connections fetched on demand)
+			topicMetadata = data._metadata || {};
+			instructorData  = instructors;
+			courseInfoData  = courseInfo;
+
+			console.log("Loaded topics:", Object.keys(topicData).length);
+			console.log("Loaded instructor data:", Object.keys(instructorData).length, "courses");
+
+			updateProgress('Initializing interface...', 95);
+
+			initializeCourses();
+			initializeCategories();
+			initializeSlider();
+			displayTopics();
+
+			restoreStateFromURL();
+
+			initialLoadComplete = true;
+
+			hideLoadingOverlay();
+		}).catch(error => {
+			console.error('Error loading data:', error);
+			updateProgress('Error loading data. Please refresh the page.', 0);
+		});
+		
+		
+		
+	</script>
+</body>
+</html>

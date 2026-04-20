@@ -1,0 +1,55 @@
+{
+  "type": "network",
+  "version": "1.0",
+  "data": "data.json",
+  "logo": {
+    "file": "https://armchairexpert.web.illinois.edu/img/Bloom.png",
+    "link": "https://armchairexpert.web.illinois.edu/visualize.html",
+    "text": "Back to MechSE Connection Explorer"
+  },
+  "text": {
+    "more": "MechSE course topics depicted according to their modeled relationships. Definitions, analogies, and prereqs for each topic (nodes) generated with Claude Sonnet 4.5; processed to identify relationships (edges), and colored accoring to categorization from label spreading. \nCourses include: CHEM 102, CHEM 103, CHEM 104, CHEM 105, CS 101, MATH 221, MATH 231, MATH 241, MATH 285, PHYS 211, PHYS 212, MATH 257, PHYS 213, PHYS 214, ECE 205, ECE 206, MATH 441, MATH 442, TAM 210, TAM 211, TAM 212, TAM 251, TAM 445, TAM 456, TAM 470, ME 340, ME 440, TAM 412, ME 170, ME 270, ME 330, ME 370, ME 371, ME 431, ME 432, ME 445, ME 446, ME 447, ME 451, ME 452, ME 453, ME 455, ME 458, ME 487, TAM 324, ME 475, ME 481, ME 482, ME 483, ME 360, ME 460, ME 461, ME 462, ME 200, ME 310, ME 320, ME 400, ME 401, ME 402, ME 403, ME 404, ME 410, ME 411, ME 412, ME 420, TAM 335. \nNode colors were interpolated from base categories according to the algorithm\u0027s proportion of belonging to each category. Categories include: Biomechanics, Calculus, Chemistry, Computation, Controls \u0026 Robotics, Differential systems, Dynamics, Electromagnetism, Fluids, Heat, Kinematics, Manufacturing, Mechanics, Tensor Math.",
+    "intro": "Graph of all MechSE topics extracted from 2025 syllabi",
+    "title": "MechSE 2025 All Topics"
+  },
+  "legend": {
+    "edgeLabel": "Modeled Relationships",
+    "colorLabel": "Topic Category",
+    "nodeLabel": "Curricular Topics"
+  },
+  "features": {
+    "search": true,
+    "groupSelectorAttribute": "course",
+    "hoverBehavior": "dim"
+  },
+  "informationPanel": {
+    "groupByEdgeDirection": true,
+    "imageAttribute": "./images/info.png"
+  },
+  "sigma": {
+    "drawingProperties": {
+      "defaultEdgeType": "curve",
+      "defaultHoverLabelBGColor": "#002147",
+      "defaultLabelBGColor": "#ddd",
+      "activeFontStyle": "bold",
+      "defaultLabelColor": "#000",
+			"defaultLabelSize": 18,
+			"LabelSize": 18,
+      "labelThreshold": 10,
+      "defaultLabelHoverColor": "#fff",
+      "fontStyle": "normal",
+      "hoverFontStyle": "bold",
+      "defaultLabelSize": 18
+    },
+    "graphProperties": {
+      "maxEdgeSize": 0.6,
+      "minEdgeSize": 0.2,
+      "minNodeSize": 2,
+      "maxNodeSize": 14
+    },
+    "mouseProperties": {
+      "maxRatio": 20,
+      "minRatio": 0.75
+    }
+  }
+}

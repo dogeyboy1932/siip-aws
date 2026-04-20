@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <title>Course Connections Rater</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            width: 90%;
+            max-width: 1200px;
+            margin: 20px;
+        }
+
+        .login-section {
+            text-align: center;
+        }
+
+        .login-section h1 {
+            color: #333;
+            margin-bottom: 2rem;
+            font-size: 2.5rem;
+        }
+
+        .input-group {
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #555;
+            font-weight: 600;
+        }
+
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        .input-group input:focus, .input-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .password-toggle-icon {
+            position: absolute;
+            right: 15px;
+            top: 42px;
+            cursor: pointer;
+        }
+
+        .password-toggle-icon i {
+            font-size: 18px;
+            color: #666;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            margin: 5px;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 15px 30px;
+            font-size: 18px;
+            margin-top: 1rem;
+        }
+
+        .rating-section {
+            display: none;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid #e1e5e9;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.8;
+            font-style: italic;
+        }
+
+        .header-left {
+            flex: 1;
+        }
+
+        .user-info {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 0.5rem;
+        }
+
+        .course-info {
+            color: #333;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .btn-logout {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-logout:hover {
+            background: #c82333;
+        }
+
+        .progress-container {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 10px;
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+
+        .progress-text {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .connections-container {
+            max-height: 65vh;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        .connection-item {
+            background: #f8f9fa;
+            padding: 1.5rem;
+            border-radius: 10px;
+            margin-bottom: 1.5rem;
+            border-left: 5px solid #667eea;
+        }
+
+        .connection-header {
+            margin-bottom: 1rem;
+        }
+
+        .connection-number {
+            color: #667eea;
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 0.5rem;
+        }
+
+        .topic-pair {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .topic-source {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .arrow {
+            color: #667eea;
+            margin: 0.25rem 0;
+            font-size: 20px;
+        }
+
+        .topic-target {
+            font-size: 16px;
+            font-weight: 500;
+            color: #555;
+        }
+
+        .rating-scales {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-top: 1rem;
+        }
+
+        .scale-group {
+            background: white;
+            padding: 1rem;
+            border-radius: 8px;
+        }
+
+        .scale-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 0.75rem;
+            display: block;
+        }
+
+        .likert-scale {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .likert-option {
+            display: flex;
+            align-items: center;
+            padding: 0.5rem;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        .likert-option:hover {
+            background-color: #f0f0f0;
+        }
+
+        .likert-option input[type="radio"] {
+            margin-right: 0.75rem;
+            cursor: pointer;
+            width: 18px;
+            height: 18px;
+        }
+
+        .likert-option label {
+            cursor: pointer;
+            flex: 1;
+            font-size: 14px;
+            color: #555;
+        }
+
+        .save-section {
+            margin-top: 2rem;
+            text-align: center;
+            padding-top: 1rem;
+            border-top: 2px solid #e1e5e9;
+        }
+
+        .connections-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .connections-container::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        .connections-container::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 10px;
+        }
+
+        .connections-container::-webkit-scrollbar-thumb:hover {
+            background: #5568d3;
+        }
+
+        .error-message {
+            color: #dc3545;
+            padding: 1rem;
+            background: #f8d7da;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            display: none;
+        }
+
+        .loading-message {
+            color: #667eea;
+            padding: 1rem;
+            background: #e7f3ff;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            display: none;
+            text-align: center;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            margin-right: 0.5rem;
+        }
+
+        @media (max-width: 768px) {
+            .rating-scales {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Login Section -->
+        <div id="loginSection" class="login-section">
+            <h1>Course Connections Rater</h1>
+            
+            <div class="error-message" id="errorMessage"></div>
+            <div class="loading-message" id="loadingMessage">
+                <i class="fas fa-spinner fa-spin loading-spinner"></i>
+                <span id="loadingText">Loading...</span>
+            </div>
+            
+            <div class="input-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" placeholder="Enter your username">
+            </div>
+
+            <div class="input-group">
+                <label for="betaPassword">Password</label>
+                <input type="password" id="betaPassword" placeholder="Enter password">
+                <span class="password-toggle-icon" id="password-toggle-icon">
+                    <i class="fa fa-eye"></i>
+                </span>
+            </div>
+
+            <div class="input-group">
+                <label for="courseSelect">Select Course</label>
+                <select id="courseSelect">
+                    <option value="">-- Select a Course --</option>
+                </select>
+            </div>
+
+            <button class="btn btn-primary" id="startButton" onclick="startRating()">Start Rating</button>
+        </div>
+
+        <!-- Rating Section -->
+        <div id="ratingSection" class="rating-section">
+            <div class="header">
+                <div class="header-left">
+                    <h1>Rate Course Connections</h1>
+                    <p class="user-info">User: <span id="displayUsername"></span></p>
+                    <p class="course-info">Course: <span id="displayCourse"></span></p>
+                </div>
+                <button class="btn btn-logout" onclick="logout()">Logout</button>
+            </div>
+
+            <div class="progress-container">
+                <div class="progress-text">
+                    Progress: <span id="progressText">0%</span> 
+                    (<span id="completedCount">0</span>/<span id="totalCount">0</span> connections rated)
+                </div>
+            </div>
+
+            <div class="connections-container" id="connectionsContainer">
+                <!-- Connections will be dynamically generated here -->
+            </div>
+
+            <div class="save-section">
+                <button class="btn btn-primary" onclick="saveAllRatings()">
+                    <i class="fas fa-download"></i> Save & Download Ratings
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let courseData = null; // Will hold the current course's data
+        let currentUser = '';
+        let currentCourse = '';
+        let connections = [];
+        let userRatings = {};
+        const PASSWORD = '858c3bdac70f87489a9fe6ea92eb5c66';
+        var MD5 = function(d){var r = M(V(Y(X(d),8*d.length)));return r.toLowerCase()};function M(d){for(var _,m="0123456789ABCDEF",f="",r=0;r<d.length;r++)_=d.charCodeAt(r),f+=m.charAt(_>>>4&15)+m.charAt(15&_);return f}function X(d){for(var _=Array(d.length>>2),m=0;m<_.length;m++)_[m]=0;for(m=0;m<8*d.length;m+=8)_[m>>5]|=(255&d.charCodeAt(m/8))<<m%32;return _}function V(d){for(var _="",m=0;m<32*d.length;m+=8)_+=String.fromCharCode(d[m>>5]>>>m%32&255);return _}function Y(d,_){d[_>>5]|=128<<_%32,d[14+(_+64>>>9<<4)]=_;for(var m=1732584193,f=-271733879,r=-1732584194,i=271733878,n=0;n<d.length;n+=16){var h=m,t=f,g=r,e=i;f=md5_ii(f=md5_ii(f=md5_ii(f=md5_ii(f=md5_hh(f=md5_hh(f=md5_hh(f=md5_hh(f=md5_gg(f=md5_gg(f=md5_gg(f=md5_gg(f=md5_ff(f=md5_ff(f=md5_ff(f=md5_ff(f,r=md5_ff(r,i=md5_ff(i,m=md5_ff(m,f,r,i,d[n+0],7,-680876936),f,r,d[n+1],12,-389564586),m,f,d[n+2],17,606105819),i,m,d[n+3],22,-1044525330),r=md5_ff(r,i=md5_ff(i,m=md5_ff(m,f,r,i,d[n+4],7,-176418897),f,r,d[n+5],12,1200080426),m,f,d[n+6],17,-1473231341),i,m,d[n+7],22,-45705983),r=md5_ff(r,i=md5_ff(i,m=md5_ff(m,f,r,i,d[n+8],7,1770035416),f,r,d[n+9],12,-1958414417),m,f,d[n+10],17,-42063),i,m,d[n+11],22,-1990404162),r=md5_ff(r,i=md5_ff(i,m=md5_ff(m,f,r,i,d[n+12],7,1804603682),f,r,d[n+13],12,-40341101),m,f,d[n+14],17,-1502002290),i,m,d[n+15],22,1236535329),r=md5_gg(r,i=md5_gg(i,m=md5_gg(m,f,r,i,d[n+1],5,-165796510),f,r,d[n+6],9,-1069501632),m,f,d[n+11],14,643717713),i,m,d[n+0],20,-373897302),r=md5_gg(r,i=md5_gg(i,m=md5_gg(m,f,r,i,d[n+5],5,-701558691),f,r,d[n+10],9,38016083),m,f,d[n+15],14,-660478335),i,m,d[n+4],20,-405537848),r=md5_gg(r,i=md5_gg(i,m=md5_gg(m,f,r,i,d[n+9],5,568446438),f,r,d[n+14],9,-1019803690),m,f,d[n+3],14,-187363961),i,m,d[n+8],20,1163531501),r=md5_gg(r,i=md5_gg(i,m=md5_gg(m,f,r,i,d[n+13],5,-1444681467),f,r,d[n+2],9,-51403784),m,f,d[n+7],14,1735328473),i,m,d[n+12],20,-1926607734),r=md5_hh(r,i=md5_hh(i,m=md5_hh(m,f,r,i,d[n+5],4,-378558),f,r,d[n+8],11,-2022574463),m,f,d[n+11],16,1839030562),i,m,d[n+14],23,-35309556),r=md5_hh(r,i=md5_hh(i,m=md5_hh(m,f,r,i,d[n+1],4,-1530992060),f,r,d[n+4],11,1272893353),m,f,d[n+7],16,-155497632),i,m,d[n+10],23,-1094730640),r=md5_hh(r,i=md5_hh(i,m=md5_hh(m,f,r,i,d[n+13],4,681279174),f,r,d[n+0],11,-358537222),m,f,d[n+3],16,-722521979),i,m,d[n+6],23,76029189),r=md5_hh(r,i=md5_hh(i,m=md5_hh(m,f,r,i,d[n+9],4,-640364487),f,r,d[n+12],11,-421815835),m,f,d[n+15],16,530742520),i,m,d[n+2],23,-995338651),r=md5_ii(r,i=md5_ii(i,m=md5_ii(m,f,r,i,d[n+0],6,-198630844),f,r,d[n+7],10,1126891415),m,f,d[n+14],15,-1416354905),i,m,d[n+5],21,-57434055),r=md5_ii(r,i=md5_ii(i,m=md5_ii(m,f,r,i,d[n+12],6,1700485571),f,r,d[n+3],10,-1894986606),m,f,d[n+10],15,-1051523),i,m,d[n+1],21,-2054922799),r=md5_ii(r,i=md5_ii(i,m=md5_ii(m,f,r,i,d[n+8],6,1873313359),f,r,d[n+15],10,-30611744),m,f,d[n+6],15,-1560198380),i,m,d[n+13],21,1309151649),r=md5_ii(r,i=md5_ii(i,m=md5_ii(m,f,r,i,d[n+4],6,-145523070),f,r,d[n+11],10,-1120210379),m,f,d[n+2],15,718787259),i,m,d[n+9],21,-343485551),m=safe_add(m,h),f=safe_add(f,t),r=safe_add(r,g),i=safe_add(i,e)}return Array(m,f,r,i)}function md5_cmn(d,_,m,f,r,i){return safe_add(bit_rol(safe_add(safe_add(_,d),safe_add(f,i)),r),m)}function md5_ff(d,_,m,f,r,i,n){return md5_cmn(_&m|~_&f,d,_,r,i,n)}function md5_gg(d,_,m,f,r,i,n){return md5_cmn(_&f|m&~f,d,_,r,i,n)}function md5_hh(d,_,m,f,r,i,n){return md5_cmn(_^m^f,d,_,r,i,n)}function md5_ii(d,_,m,f,r,i,n){return md5_cmn(m^(_|~f),d,_,r,i,n)}function safe_add(d,_){var m=(65535&d)+(65535&_);return(d>>16)+(_>>16)+(m>>16)<<16|65535&m}function bit_rol(d,_){return d<<_|d>>>32-_}
+
+        
+        // Available courses list - will be loaded from metadata or hardcoded
+        let availableCourses = [];
+
+        // Quality and Confidence options for Likert scales
+        const qualityOptions = [
+            { value: 1, label: 'Very Poor' },
+            { value: 2, label: 'Poor' },
+            { value: 3, label: 'Acceptable' },
+            { value: 4, label: 'Good' },
+            { value: 5, label: 'Very Good' }
+        ];
+
+        const confidenceOptions = [
+            { value: 1, label: 'Not at all' },
+            { value: 2, label: 'Slightly' },
+            { value: 3, label: 'Moderately' },
+            { value: 4, label: 'Very' },
+            { value: 5, label: 'Extremely' }
+        ];
+
+        // Load available courses from metadata file
+        async function loadCoursesMetadata() {
+            const possiblePaths = [
+                './data/courses/courses_metadata.json',
+                '/data/courses/courses_metadata.json',
+                'data/courses/courses_metadata.json',
+                'courses_metadata.json'
+            ];
+
+            for (let path of possiblePaths) {
+                try {
+                    console.log('Trying to load metadata from:', path);
+                    const response = await fetch(path);
+                    
+                    if (!response.ok) {
+                        console.log(`Failed: ${response.status}`);
+                        continue;
+                    }
+                    
+                    const metadata = await response.json();
+                    availableCourses = metadata.courses || [];
+                    console.log('Loaded courses:', availableCourses);
+                    populateCourseDropdown();
+                    return;
+                    
+                } catch (error) {
+                    console.log(`Error loading metadata from ${path}:`, error);
+                }
+            }
+            
+            // Fallback: try to auto-detect courses or use hardcoded list
+            console.warn('Could not load metadata, using fallback course list');
+            useFallbackCourses();
+        }
+
+        function useFallbackCourses() {
+            // Hardcoded fallback list - update this with your actual courses
+            availableCourses = [
+                'ME 170', 'ME 200', 'ME 270', 'ME 310', 'ME 320', 'ME 330',
+                'ME 340', 'ME 350', 'ME 360', 'ME 370', 'ME 380', 'ME 390',
+                'PHYS 211', 'PHYS 212', 'PHYS 213', 'PHYS 214',
+                'CHEM 102', 'CHEM 104', 'MATH 221', 'MATH 231', 'MATH 241'
+                // Add all your course codes here
+            ];
+            populateCourseDropdown();
+        }
+
+        function populateCourseDropdown() {
+            const courseSelect = document.getElementById('courseSelect');
+            courseSelect.innerHTML = '<option value="">-- Select a Course --</option>';
+            
+            availableCourses.sort().forEach(course => {
+                const option = document.createElement('option');
+                option.value = course;
+                option.textContent = course;
+                courseSelect.appendChild(option);
+            });
+        }
+
+        // Load course-specific JSON file
+        async function loadCourseData(courseCode) {
+            showLoading(`Loading ${courseCode} data...`);
+            
+            // Convert "ME 370" to "ME_370" for filename
+            const filename = courseCode.replace(/\s+/g, '_') + '.json';
+            
+            const possiblePaths = [
+                `./data/courses/${filename}`,
+                `/data/courses/${filename}`,
+                `data/courses/${filename}`,
+                `courses/${filename}`,
+                `./${filename}`,
+                `/${filename}`,
+                filename
+            ];
+
+            for (let path of possiblePaths) {
+                try {
+                    console.log('Trying to load course data from:', path);
+                    const response = await fetch(path);
+                    
+                    if (!response.ok) {
+                        console.log(`Failed: ${response.status}`);
+                        continue;
+                    }
+                    
+                    const data = await response.json();
+                    console.log(`Successfully loaded ${courseCode}:`, Object.keys(data).length, 'topics');
+                    hideLoading();
+                    return data;
+                    
+                } catch (error) {
+                    console.log(`Error loading from ${path}:`, error);
+                }
+            }
+            
+            hideLoading();
+            throw new Error(`Could not load data for ${courseCode}. Make sure ${filename} exists in the data/courses/ directory.`);
+        }
+
+        function showLoading(message) {
+            const loadingDiv = document.getElementById('loadingMessage');
+            document.getElementById('loadingText').textContent = message;
+            loadingDiv.style.display = 'block';
+            document.getElementById('startButton').disabled = true;
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingMessage').style.display = 'none';
+            document.getElementById('startButton').disabled = false;
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+            setTimeout(() => {
+                errorDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        function extractCourseCode(topicString) {
+            return topicString.split(':')[0].trim();
+        }
+
+        function filterAndSelectConnections(courseCode, data) {
+            const filteredConnections = [];
+
+            // Iterate through all topics in the course data
+            Object.keys(data).forEach(sourceKey => {
+                const sourceCourse = extractCourseCode(sourceKey);
+                
+                // Verify this topic belongs to the selected course (should always be true)
+                if (sourceCourse === courseCode) {
+                    const connectionList = data[sourceKey];
+                    
+                    // Filter out connections from the same course
+                    const crossCourseConnections = connectionList.filter(conn => {
+                        const targetCourse = extractCourseCode(conn.topic);
+                        return targetCourse !== courseCode;
+                    });
+
+                    // Take top 15 (already sorted by score)
+                    const top15 = crossCourseConnections.slice(0, 15);
+
+                    // Add to filtered list
+                    top15.forEach((conn, index) => {
+                        filteredConnections.push({
+                            sourceTopic: sourceKey,
+                            targetTopic: conn.topic,
+                            score: conn.score,
+                            explanation: conn.explanation,
+                            sourceIndex: conn.index
+                        });
+                    });
+                }
+            });
+
+            return filteredConnections;
+        }
+
+        async function startRating() {
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('betaPassword').value;
+            const courseCode = document.getElementById('courseSelect').value;
+
+            // Validation
+            if (!username) {
+                showError('Please enter a username');
+                return;
+            }
+
+            if (MD5(password) !== PASSWORD) {
+                showError('Incorrect password. Contact whoever told you about this and yell at them.');
+                return;
+            }
+
+            if (!courseCode) {
+                showError('Please select a course');
+                return;
+            }
+
+            try {
+                // Load the specific course data
+                courseData = await loadCourseData(courseCode);
+                
+                if (!courseData || Object.keys(courseData).length === 0) {
+                    showError('No data found for this course');
+                    return;
+                }
+
+                currentUser = username;
+                currentCourse = courseCode;
+
+                // Filter and select connections
+                showLoading('Preparing connections...');
+                
+                setTimeout(() => {
+                    connections = filterAndSelectConnections(courseCode, courseData);
+
+                    if (connections.length === 0) {
+                        hideLoading();
+                        showError('No cross-course connections found for this course');
+                        return;
+                    }
+
+                    console.log(`Generated ${connections.length} connections for ${courseCode}`);
+
+                    // Load any existing ratings
+                    loadUserRatings();
+
+                    // Update UI
+                    document.getElementById('displayUsername').textContent = currentUser;
+                    document.getElementById('displayCourse').textContent = currentCourse;
+                    document.getElementById('totalCount').textContent = connections.length;
+
+                    // Generate connections UI
+                    generateAllConnections();
+
+                    // Switch to rating view
+                    document.getElementById('loginSection').style.display = 'none';
+                    document.getElementById('ratingSection').style.display = 'block';
+
+                    updateProgress();
+                    hideLoading();
+                }, 100);
+                
+            } catch (error) {
+                hideLoading();
+                showError(error.message);
+                console.error('Error loading course:', error);
+            }
+        }
+
+        function generateAllConnections() {
+            const container = document.getElementById('connectionsContainer');
+            container.innerHTML = '';
+
+            connections.forEach((connection, index) => {
+                const connectionDiv = document.createElement('div');
+                connectionDiv.className = 'connection-item';
+                connectionDiv.id = `connection-${index}`;
+
+                const connectionKey = `${currentCourse}_${index}`;
+                const savedRating = userRatings[connectionKey] || {};
+
+                connectionDiv.innerHTML = `
+                    <div class="connection-header">
+                        <div class="connection-number">Connection ${index + 1} of ${connections.length}</div>
+                        <div class="topic-pair">
+                            <div class="topic-source">${connection.sourceTopic}</div>
+                            <div class="arrow">↓</div>
+                            <div class="topic-target">${connection.targetTopic}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="rating-scales">
+                        <div class="scale-group">
+                            <span class="scale-label">Quality</span>
+                            <div class="likert-scale">
+                                ${qualityOptions.map(opt => `
+                                    <div class="likert-option">
+                                        <input 
+                                            type="radio" 
+                                            name="quality_${index}" 
+                                            value="${opt.value}"
+                                            id="quality_${index}_${opt.value}"
+                                            ${savedRating.quality === opt.value ? 'checked' : ''}
+                                            onchange="updateRating(${index}, 'quality', ${opt.value})"
+                                        >
+                                        <label for="quality_${index}_${opt.value}">${opt.label}</label>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                        
+                        <div class="scale-group">
+                            <span class="scale-label">Confidence</span>
+                            <div class="likert-scale">
+                                ${confidenceOptions.map(opt => `
+                                    <div class="likert-option">
+                                        <input 
+                                            type="radio" 
+                                            name="confidence_${index}" 
+                                            value="${opt.value}"
+                                            id="confidence_${index}_${opt.value}"
+                                            ${savedRating.confidence === opt.value ? 'checked' : ''}
+                                            onchange="updateRating(${index}, 'confidence', ${opt.value})"
+                                        >
+                                        <label for="confidence_${index}_${opt.value}">${opt.label}</label>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                container.appendChild(connectionDiv);
+            });
+        }
+
+        function updateRating(connectionIndex, field, value) {
+            const connectionKey = `${currentCourse}_${connectionIndex}`;
+            
+            if (!userRatings[connectionKey]) {
+                userRatings[connectionKey] = {
+                    sourceTopic: connections[connectionIndex].sourceTopic,
+                    targetTopic: connections[connectionIndex].targetTopic,
+                    score: connections[connectionIndex].score
+                };
+            }
+            
+            userRatings[connectionKey][field] = value;
+            updateProgress();
+        }
+
+        function updateProgress() {
+            let completedConnections = 0;
+            
+            connections.forEach((connection, index) => {
+                const connectionKey = `${currentCourse}_${index}`;
+                const rating = userRatings[connectionKey];
+                
+                if (rating && rating.quality && rating.confidence) {
+                    completedConnections++;
+                }
+            });
+            
+            const progress = Math.round((completedConnections / connections.length) * 100);
+            document.getElementById('progressText').textContent = progress + '%';
+            document.getElementById('completedCount').textContent = completedConnections;
+        }
+
+        function saveAllRatings() {
+            const storageKey = `ratings_${currentUser}`;
+            const existingData = JSON.parse(localStorage.getItem(storageKey) || '{}');
+            
+            connections.forEach((connection, index) => {
+                const connectionKey = `${currentCourse}_${index}`;
+                if (userRatings[connectionKey]) {
+                    existingData[connectionKey] = {
+                        ...userRatings[connectionKey],
+                        timestamp: new Date().toISOString()
+                    };
+                }
+            });
+            
+            localStorage.setItem(storageKey, JSON.stringify(existingData));
+            
+            // Download results
+            downloadResults();
+        }
+
+        function loadUserRatings() {
+            const storageKey = `ratings_${currentUser}`;
+            const savedData = JSON.parse(localStorage.getItem(storageKey) || '{}');
+            
+            userRatings = {};
+            Object.keys(savedData).forEach(key => {
+                if (key.startsWith(currentCourse + '_')) {
+                    userRatings[key] = savedData[key];
+                }
+            });
+        }
+
+        function downloadResults() {
+            const storageKey = `ratings_${currentUser}`;
+            const allData = JSON.parse(localStorage.getItem(storageKey) || '{}');
+            
+            const thisCourseData = {};
+            Object.keys(allData).forEach(key => {
+                if (key.startsWith(currentCourse + '_')) {
+                    thisCourseData[key] = allData[key];
+                }
+            });
+
+            const results = {
+                user: currentUser,
+                course: currentCourse,
+                completedAt: new Date().toISOString(),
+                totalConnections: connections.length,
+                ratingsCompleted: Object.keys(thisCourseData).length,
+                ratings: thisCourseData
+            };
+
+            const dataStr = JSON.stringify(results, null, 2);
+            const dataBlob = new Blob([dataStr], {type: 'application/json'});
+            const url = URL.createObjectURL(dataBlob);
+            
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `${currentUser}_${currentCourse.replace(/\s+/g, '_')}_connection_ratings.json`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            
+            alert('Ratings saved and downloaded successfully!');
+        }
+
+        function logout() {
+            currentUser = '';
+            currentCourse = '';
+            connections = [];
+            userRatings = {};
+            courseData = null;
+
+            document.getElementById('username').value = '';
+            document.getElementById('betaPassword').value = '';
+            document.getElementById('courseSelect').value = '';
+
+            document.getElementById('ratingSection').style.display = 'none';
+            document.getElementById('loginSection').style.display = 'block';
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Load courses metadata on startup
+            loadCoursesMetadata();
+            
+            document.getElementById('username').focus();
+            
+            const passwordField = document.getElementById("betaPassword");
+            const togglePassword = document.querySelector("#password-toggle-icon");
+
+            togglePassword.addEventListener("click", function () {
+                if (passwordField.type === "password") {
+                    passwordField.type = "text";
+                    togglePassword.querySelector('i').classList.remove("fa-eye");
+                    togglePassword.querySelector('i').classList.add("fa-eye-slash");
+                } else {
+                    passwordField.type = "password";
+                    togglePassword.querySelector('i').classList.remove("fa-eye-slash");
+                    togglePassword.querySelector('i').classList.add("fa-eye");
+                }
+            });
+
+            ['betaPassword', 'username'].forEach(fieldId => {
+                document.getElementById(fieldId).addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        startRating();
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>

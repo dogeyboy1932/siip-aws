@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Upload Syllabus — SIIP</title>
+	<style>
+		* { margin: 0; padding: 0; box-sizing: border-box; }
+
+		body {
+			font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+			background: linear-gradient(135deg, #3b82f6 0%, #10b981 100%);
+			min-height: 100vh;
+			padding: 20px;
+		}
+
+		.container {
+			max-width: 680px;
+			margin: 40px auto;
+			background: white;
+			border-radius: 16px;
+			box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+			overflow: hidden;
+		}
+
+		.header {
+			background: linear-gradient(135deg, #764ba2 0%, #4d62f0 50%, #10b981 100%);
+			color: white;
+			padding: 28px 36px;
+		}
+
+		.header h1 { font-size: 22px; font-weight: 600; margin-bottom: 6px; }
+		.header p  { font-size: 14px; opacity: 0.85; }
+
+		.back-link {
+			display: inline-flex;
+			align-items: center;
+			gap: 6px;
+			color: rgba(255,255,255,0.85);
+			text-decoration: none;
+			font-size: 13px;
+			margin-bottom: 14px;
+			transition: color 0.2s;
+		}
+		.back-link:hover { color: white; }
+
+		.form-body { padding: 36px; }
+
+		.field { margin-bottom: 24px; }
+
+		label {
+			display: block;
+			font-size: 13px;
+			font-weight: 600;
+			color: #374151;
+			text-transform: uppercase;
+			letter-spacing: 0.5px;
+			margin-bottom: 8px;
+		}
+
+		.required { color: #ef4444; margin-left: 2px; }
+		.hint { font-size: 12px; color: #6b7280; font-weight: 400; text-transform: none; letter-spacing: 0; margin-top: 3px; }
+
+		input[type="text"], textarea {
+			width: 100%;
+			padding: 12px 14px;
+			border: 2px solid #e5e7eb;
+			border-radius: 8px;
+			font-size: 14px;
+			color: #111827;
+			transition: border-color 0.2s;
+			font-family: inherit;
+		}
+		input[type="text"]:focus, textarea:focus {
+			outline: none;
+			border-color: #4d62f0;
+			box-shadow: 0 0 0 3px rgba(77,98,240,0.1);
+		}
+		textarea { resize: vertical; min-height: 100px; }
+
+		.file-drop {
+			border: 2px dashed #d1d5db;
+			border-radius: 8px;
+			padding: 32px 20px;
+			text-align: center;
+			cursor: pointer;
+			transition: all 0.2s;
+			background: #f9fafb;
+			position: relative;
+		}
+		.file-drop:hover, .file-drop.dragover {
+			border-color: #4d62f0;
+			background: #eff6ff;
+		}
+		.file-drop input[type="file"] {
+			position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+		}
+		.file-drop-icon { font-size: 36px; margin-bottom: 10px; }
+		.file-drop-text { font-size: 14px; color: #4b5563; }
+		.file-drop-text strong { color: #4d62f0; }
+		.file-drop-sub { font-size: 12px; color: #9ca3af; margin-top: 4px; }
+		.file-selected { font-size: 13px; color: #059669; font-weight: 600; margin-top: 8px; }
+
+		.submit-btn {
+			width: 100%;
+			padding: 14px;
+			background: linear-gradient(135deg, #4d62f0, #10b981);
+			color: white;
+			border: none;
+			border-radius: 8px;
+			font-size: 15px;
+			font-weight: 600;
+			cursor: pointer;
+			transition: opacity 0.2s, transform 0.1s;
+		}
+		.submit-btn:hover:not(:disabled) { opacity: 0.92; transform: translateY(-1px); }
+		.submit-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+		/* Status panel */
+		.status {
+			display: none;
+			margin-top: 24px;
+			border-radius: 8px;
+			overflow: hidden;
+		}
+		.status.show { display: block; }
+
+		.status-loading {
+			background: #eff6ff;
+			border: 2px solid #bfdbfe;
+			padding: 20px;
+			display: flex;
+			align-items: center;
+			gap: 14px;
+		}
+		.spinner {
+			width: 28px; height: 28px;
+			border: 3px solid #bfdbfe;
+			border-top-color: #4d62f0;
+			border-radius: 50%;
+			animation: spin 0.8s linear infinite;
+			flex-shrink: 0;
+		}
+		@keyframes spin { to { transform: rotate(360deg); } }
+
+		.status-success { background: #f0fdf4; border: 2px solid #86efac; padding: 20px; }
+		.status-error   { background: #fef2f2; border: 2px solid #fca5a5; padding: 20px; }
+
+		.status-title { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+		.status-success .status-title { color: #166534; }
+		.status-error   .status-title { color: #991b1b; }
+
+		.topic-list { list-style: none; }
+		.topic-list li {
+			padding: 6px 10px;
+			margin-bottom: 4px;
+			border-radius: 6px;
+			font-size: 13px;
+		}
+		.topic-added   { background: #dcfce7; color: #166534; }
+		.topic-skipped { background: #f3f4f6; color: #6b7280; }
+
+		.section-label {
+			font-size: 11px;
+			font-weight: 700;
+			text-transform: uppercase;
+			letter-spacing: 0.5px;
+			color: #6b7280;
+			margin: 12px 0 6px;
+		}
+	</style>
+</head>
+<body>
+<div class="container">
+	<div class="header">
+		<a href="visualize.html" class="back-link">
+			← Back to Connection Explorer
+		</a>
+		<h1>Upload Syllabus</h1>
+		<p>Add or update a course by uploading its syllabus. New topics are extracted automatically.</p>
+	</div>
+
+	<div class="form-body">
+		<form id="uploadForm">
+
+			<div class="field">
+				<label>Course Name <span class="required">*</span></label>
+				<div class="hint">e.g. CS 225, ME 340, BIOE 205</div>
+				<input type="text" id="courseName" placeholder="CS 225" required>
+			</div>
+
+			<div class="field">
+				<label>Syllabus File <span class="required">*</span></label>
+				<div class="hint">PDF or plain text (.txt)</div>
+				<div class="file-drop" id="fileDrop">
+					<input type="file" id="fileInput" accept=".pdf,.txt,.text" required>
+					<div class="file-drop-icon">📄</div>
+					<div class="file-drop-text"><strong>Click to choose</strong> or drag &amp; drop</div>
+					<div class="file-drop-sub">PDF or TXT · max 10 MB</div>
+					<div class="file-selected" id="fileName"></div>
+				</div>
+			</div>
+
+			<div class="field">
+				<label>Additional Context <span style="font-weight:400;color:#6b7280">(optional)</span></label>
+				<div class="hint">Mention topics the syllabus may have missed, or add clarifying notes.</div>
+				<textarea id="blurb" placeholder="e.g. Also covers dynamic programming and amortized analysis in lecture 8–10."></textarea>
+			</div>
+
+			<button type="submit" class="submit-btn" id="submitBtn">
+				Extract &amp; Upload Topics
+			</button>
+		</form>
+
+		<div class="status" id="status"></div>
+	</div>
+</div>
+
+<script>
+	// ── Set by deploy.py ─────────────────────────────────────────────────────
+	const UPLOAD_URL = 'REPLACE_WITH_UPLOAD_URL';
+	// ────────────────────────────────────────────────────────────────────────
+
+	// File drag & drop feedback
+	const drop = document.getElementById('fileDrop');
+	const fileInput = document.getElementById('fileInput');
+	const fileName  = document.getElementById('fileName');
+
+	drop.addEventListener('dragover',  e => { e.preventDefault(); drop.classList.add('dragover'); });
+	drop.addEventListener('dragleave', ()  => drop.classList.remove('dragover'));
+	drop.addEventListener('drop', e => {
+		e.preventDefault();
+		drop.classList.remove('dragover');
+		if (e.dataTransfer.files[0]) {
+			fileInput.files = e.dataTransfer.files;
+			fileName.textContent = '✓ ' + e.dataTransfer.files[0].name;
+		}
+	});
+	fileInput.addEventListener('change', () => {
+		fileName.textContent = fileInput.files[0] ? '✓ ' + fileInput.files[0].name : '';
+	});
+
+	// Form submit
+	document.getElementById('uploadForm').addEventListener('submit', async e => {
+		e.preventDefault();
+
+		const course = document.getElementById('courseName').value.trim();
+		const blurb  = document.getElementById('blurb').value.trim();
+		const file   = fileInput.files[0];
+
+		if (!course || !file) return;
+
+		// Read file as base64
+		const fileContent = await new Promise((resolve, reject) => {
+			const reader = new FileReader();
+			reader.onload  = () => resolve(reader.result.split(',')[1]); // strip data: prefix
+			reader.onerror = reject;
+			reader.readAsDataURL(file);
+		});
+
+		// Show loading
+		const btn    = document.getElementById('submitBtn');
+		const status = document.getElementById('status');
+		btn.disabled = true;
+		btn.textContent = 'Processing…';
+		status.className = 'status show';
+		status.innerHTML = `
+			<div class="status-loading">
+				<div class="spinner"></div>
+				<div>
+					<strong>Extracting topics with Claude…</strong><br>
+					<span style="font-size:13px;color:#6b7280">This usually takes 15–30 seconds.</span>
+				</div>
+			</div>`;
+
+		try {
+			const resp = await fetch(UPLOAD_URL, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ course, blurb, filename: file.name, file_content: fileContent }),
+			});
+			const data = await resp.json();
+
+			if (!resp.ok) {
+				throw new Error(data.error || `Server error ${resp.status}`);
+			}
+
+			// Build results UI
+			let html = `<div class="status-success">
+				<div class="status-title">✓ ${data.message}</div>`;
+
+			if (data.added && data.added.length > 0) {
+				html += `<div class="section-label">Added (${data.added.length})</div>
+				<ul class="topic-list">
+					${data.added.map(t => `<li class="topic-added">+ ${t}</li>`).join('')}
+				</ul>`;
+			}
+			if (data.skipped && data.skipped.length > 0) {
+				html += `<div class="section-label">Already existed (${data.skipped.length})</div>
+				<ul class="topic-list">
+					${data.skipped.map(t => `<li class="topic-skipped">${t}</li>`).join('')}
+				</ul>`;
+			}
+			html += '</div>';
+			status.innerHTML = html;
+
+		} catch (err) {
+			status.innerHTML = `
+				<div class="status-error">
+					<div class="status-title">Upload failed</div>
+					<div style="font-size:13px;color:#7f1d1d">${err.message}</div>
+				</div>`;
+		} finally {
+			btn.disabled = false;
+			btn.textContent = 'Extract & Upload Topics';
+		}
+	});
+</script>
+</body>
+</html>
